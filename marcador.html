@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marcador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0E11;
+    --surface:#151920;
+    --surface2:#1C2129;
+    --border:#262C35;
+    --text:#E6E8EB;
+    --muted:#7A8290;
+    --red:#FF3B30;
+    --amber:#FFB800;
+    --green:#2ECC71;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .led{font-family:'VT323',monospace;letter-spacing:1px;}
+
+  header{
+    padding:24px 16px 12px;
+    text-align:center;
+    border-bottom:1px solid var(--border);
+  }
+  header h1{
+    font-family:'VT323',monospace;
+    font-size:42px;
+    letter-spacing:4px;
+    margin:0;
+    color:var(--amber);
+    text-shadow:0 0 12px rgba(255,184,0,0.35);
+  }
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px;}
+
+  nav.tabs{
+    display:flex;
+    max-width:640px;
+    margin:16px auto 0;
+    padding:0 16px;
+    gap:8px;
+  }
+  nav.tabs button{
+    flex:1;
+    padding:12px 8px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    color:var(--muted);
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:14px;
+    border-radius:10px;
+    cursor:pointer;
+  }
+  nav.tabs button.active{
+    background:var(--surface2);
+    color:var(--text);
+    border-color:var(--amber);
+  }
+
+  main{
+    max-width:640px;
+    margin:0 auto;
+    padding:20px 16px 60px;
+  }
+  section{display:none;}
+  section.active{display:block;}
+
+  /* --- COMPARTIDO: config y resultado tipo marcador --- */
+  .config-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:12px 14px;
+    margin-bottom:16px;
+    gap:10px;
+  }
+  .config-row label{font-size:13px;color:var(--muted);flex-shrink:0;}
+  .config-row input{
+    width:120px;
+    background:var(--surface2);
+    border:1px solid var(--border);
+    color:var(--amber);
+    font-family:'VT323',monospace;
+    font-size:20px;
+    text-align:center;
+    border-radius:6px;
+    padding:4px;
+  }
+  .config-row input.input-texto{
+    width:auto;
+    flex:1;
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    text-align:left;
+    padding:8px 10px;
+  }
+
+  .resultado{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:20px;
+    text-align:center;
+    margin-bottom:20px;
+  }
+  .resultado .num{
+    font-family:'VT323',monospace;
+    font-size:56px;
+    line-height:1;
+  }
+  .resultado .num.pass{color:var(--green);}
+  .resultado .num.fail{color:var(--red);}
+  .resultado .num.pending{color:var(--amber);}
+  .resultado .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;}
+  .resultado .detalle{font-size:13px;color:var(--text);margin-top:14px;line-height:1.5;}
+  .barra-peso{
+    height:6px;border-radius:4px;background:var(--surface2);overflow:hidden;margin-top:14px;
+  }
+  .barra-peso-fill{height:100%;background:var(--amber);width:0%;transition:width .2s;}
+
+  /* --- AHORRO --- */
+  .dinero-row{display:flex;gap:8px;margin-bottom:12px;}
+  .dinero-row input{
+    flex:1;
+    background:var(--surface);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:8px;
+    padding:12px;
+    font-size:14px;
+  }
+  .btn-agregar,.btn-retirar{
+    border:none;
+    font-weight:700;
+    font-size:13px;
+    padding:12px 16px;
+    border-radius:8px;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .btn-agregar{background:var(--green);color:#04210f;}
+  .btn-retirar{background:var(--red);color:#2a0a07;}
+  .btn-agregar:active,.btn-retirar:active{transform:scale(0.97);}
+
+  .historial{margin-top:24px;}
+  .historial h3{
+    font-size:11px;color:var(--muted);text-transform:uppercase;
+    letter-spacing:1px;margin:0 0 10px;
+  }
+  .mov-item{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;
+  }
+  .mov-item:last-child{border-bottom:none;}
+  .mov-fecha{color:var(--muted);font-size:11px;}
+  .mov-monto{font-weight:600;}
+  .mov-monto.deposito{color:var(--green);}
+  .mov-monto.retiro{color:var(--red);}
+  .mov-empty{color:var(--muted);font-size:13px;text-align:center;padding:16px 0;}
+
+  /* --- NOTAS: selector de ramos --- */
+  .ramos-scroll{
+    display:flex;
+    gap:8px;
+    overflow-x:auto;
+    padding-bottom:10px;
+    margin-bottom:6px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .ramos-scroll::-webkit-scrollbar{height:4px;}
+  .ramo-chip{
+    flex-shrink:0;
+    padding:9px 16px;
+    border-radius:20px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    color:var(--muted);
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .ramo-chip.active{
+    background:var(--surface2);
+    color:var(--amber);
+    border-color:var(--amber);
+  }
+  #add-ramo{
+    width:100%;
+    padding:10px;
+    background:var(--surface);
+    border:1px dashed var(--border);
+    color:var(--muted);
+    border-radius:10px;
+    font-weight:600;
+    font-size:13px;
+    cursor:pointer;
+    margin-bottom:18px;
+  }
+  #del-ramo{
+    width:100%;
+    margin-top:6px;
+  }
+
+  table#tabla-notas{width:100%;border-collapse:collapse;margin-bottom:10px;}
+  table#tabla-notas th{
+    text-align:left;
+    font-size:11px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    padding:0 6px 6px;
+  }
+  table#tabla-notas td{padding:4px 6px;}
+  .fila-input{
+    width:100%;
+    background:var(--surface);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:6px;
+    padding:8px 6px;
+    font-size:14px;
+  }
+  .fila-nota,.fila-peso{
+    font-family:'VT323',monospace;
+    font-size:17px;
+    text-align:center;
+  }
+  .del-btn{
+    background:none;
+    border:none;
+    color:var(--red);
+    font-size:18px;
+    cursor:pointer;
+    padding:4px 8px;
+  }
+  #add-fila{
+    width:100%;
+    padding:12px;
+    background:var(--surface);
+    border:1px dashed var(--border);
+    color:var(--muted);
+    border-radius:10px;
+    font-weight:600;
+    font-size:14px;
+    cursor:pointer;
+    margin-bottom:20px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>MARCADOR</h1>
+  <p>Tu meta de ahorro y el promedio de cada ramo</p>
+</header>
+
+<nav class="tabs">
+  <button id="tab-ahorro" class="active" onclick="cambiarTab('ahorro')">💰 Ahorro</button>
+  <button id="tab-notas" onclick="cambiarTab('notas')">📊 Notas</button>
+</nav>
+
+<main>
+
+  <section id="ahorro" class="active">
+
+    <div class="config-row">
+      <label>Meta de ahorro</label>
+      <input type="number" id="meta-ahorro" value="0" step="1000" min="0" oninput="setMeta()">
+    </div>
+
+    <div class="resultado">
+      <div class="num" id="ahorro-num">$0</div>
+      <div class="label" id="ahorro-label">Define una meta arriba</div>
+      <div class="barra-peso"><div class="barra-peso-fill" id="ahorro-barra"></div></div>
+      <div class="detalle" id="ahorro-detalle"></div>
+    </div>
+
+    <div class="dinero-row">
+      <input type="number" id="input-agregar" placeholder="Monto a agregar" min="0">
+      <button class="btn-agregar" onclick="agregarDinero()">+ Agregar</button>
+    </div>
+    <div class="dinero-row">
+      <input type="number" id="input-retirar" placeholder="Monto a retirar" min="0">
+      <button class="btn-retirar" onclick="retirarDinero()">− Retirar</button>
+    </div>
+
+    <div class="historial">
+      <h3>Historial</h3>
+      <div id="lista-historial"></div>
+    </div>
+
+  </section>
+
+  <section id="notas">
+
+    <div class="ramos-scroll" id="lista-ramos"></div>
+    <button id="add-ramo" onclick="agregarRamo()">+ Nuevo ramo</button>
+
+    <div class="config-row">
+      <label>Ramo</label>
+      <input type="text" id="nombre-ramo" class="input-texto" oninput="cambiarNombreRamo()">
+    </div>
+
+    <div class="config-row">
+      <label>Nota mínima</label>
+      <input type="number" id="nota-minima" step="0.1" min="1" max="7" oninput="cambiarNotaMinima()">
+    </div>
+
+    <table id="tabla-notas">
+      <thead>
+        <tr>
+          <th style="width:42%">Evaluación</th>
+          <th style="width:23%">Nota</th>
+          <th style="width:23%">% Peso</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="filas-notas"></tbody>
+    </table>
+
+    <button id="add-fila" onclick="agregarFila()">+ Agregar evaluación</button>
+
+    <div class="resultado">
+      <div class="num" id="resultado-num">--</div>
+      <div class="label" id="resultado-label">Ingresa tus notas</div>
+      <div class="barra-peso"><div class="barra-peso-fill" id="barra-fill"></div></div>
+      <div class="detalle" id="resultado-detalle"></div>
+    </div>
+
+    <button id="del-ramo" class="btn-retirar" onclick="eliminarRamo()">🗑 Eliminar este ramo</button>
+
+  </section>
+
+</main>
+
+<script>
+/* =========================================================
+   AHORRO
+   ========================================================= */
+let metaAhorro = 0;
+let ahorroActual = 0;
+let movimientos = [];
+
+function formatMoney(n){
+  return '$' + Math.round(n).toLocaleString('es-CL');
+}
+
+async function guardarAhorro(){
+  if (!window.storage) return;
+  try{
+    await window.storage.set('ahorro-state', JSON.stringify({
+      meta: metaAhorro,
+      actual: ahorroActual,
+      movimientos: movimientos
+    }), false);
+  } catch(e){
+    console.error('No se pudo guardar el ahorro', e);
+  }
+}
+
+let _guardarAhorroTimeout;
+function guardarAhorroDebounced(){
+  clearTimeout(_guardarAhorroTimeout);
+  _guardarAhorroTimeout = setTimeout(guardarAhorro, 500);
+}
+
+async function cargarAhorro(){
+  if (!window.storage) return;
+  try{
+    const res = await window.storage.get('ahorro-state', false);
+    if (res && res.value){
+      const data = JSON.parse(res.value);
+      metaAhorro = data.meta || 0;
+      ahorroActual = data.actual || 0;
+      movimientos = (data.movimientos || []).map(m => ({ ...m, fecha: new Date(m.fecha) }));
+      document.getElementById('meta-ahorro').value = metaAhorro;
+    }
+  } catch(e){
+    // todavía no hay datos guardados, se queda con los valores por defecto
+  }
+}
+
+function setMeta(){
+  metaAhorro = parseFloat(document.getElementById('meta-ahorro').value) || 0;
+  renderAhorro();
+  guardarAhorroDebounced();
+}
+
+function agregarDinero(){
+  const input = document.getElementById('input-agregar');
+  const monto = parseFloat(input.value);
+  if (!monto || monto <= 0) return;
+  ahorroActual += monto;
+  movimientos.unshift({ tipo: 'deposito', monto, fecha: new Date() });
+  input.value = '';
+  renderAhorro();
+  guardarAhorro();
+}
+
+function retirarDinero(){
+  const input = document.getElementById('input-retirar');
+  const monto = parseFloat(input.value);
+  if (!monto || monto <= 0) return;
+  if (monto > ahorroActual){
+    alert('No puedes retirar más de lo que tienes ahorrado.');
+    return;
+  }
+  ahorroActual -= monto;
+  movimientos.unshift({ tipo: 'retiro', monto, fecha: new Date() });
+  input.value = '';
+  renderAhorro();
+  guardarAhorro();
+}
+
+function renderAhorro(){
+  const numEl = document.getElementById('ahorro-num');
+  const labelEl = document.getElementById('ahorro-label');
+  const detalleEl = document.getElementById('ahorro-detalle');
+  const barraEl = document.getElementById('ahorro-barra');
+
+  numEl.textContent = formatMoney(ahorroActual);
+  numEl.className = 'num';
+
+  if (metaAhorro > 0){
+    const porcentaje = Math.min((ahorroActual / metaAhorro) * 100, 100);
+    barraEl.style.width = porcentaje + '%';
+    if (ahorroActual >= metaAhorro){
+      numEl.classList.add('pass');
+      labelEl.textContent = '¡Meta cumplida!';
+      detalleEl.textContent = `Llegaste a ${formatMoney(ahorroActual)} de tu meta de ${formatMoney(metaAhorro)}.`;
+    } else {
+      numEl.classList.add('pending');
+      labelEl.textContent = `de tu meta de ${formatMoney(metaAhorro)} (${porcentaje.toFixed(0)}%)`;
+      detalleEl.textContent = `Te faltan ${formatMoney(metaAhorro - ahorroActual)} para llegar.`;
+    }
+  } else {
+    barraEl.style.width = '0%';
+    labelEl.textContent = 'Define una meta arriba';
+    detalleEl.textContent = '';
+  }
+
+  renderHistorial();
+}
+
+function renderHistorial(){
+  const cont = document.getElementById('lista-historial');
+  if (movimientos.length === 0){
+    cont.innerHTML = '<div class="mov-empty">Todavía no hay movimientos</div>';
+    return;
+  }
+  cont.innerHTML = '';
+  movimientos.forEach(m => {
+    const fechaTxt = m.fecha.toLocaleDateString('es-CL') + ' ' +
+      m.fecha.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+    const signo = m.tipo === 'deposito' ? '+' : '−';
+    const item = document.createElement('div');
+    item.className = 'mov-item';
+    item.innerHTML = `
+      <span class="mov-fecha">${fechaTxt}</span>
+      <span class="mov-monto ${m.tipo}">${signo} ${formatMoney(m.monto)}</span>
+    `;
+    cont.appendChild(item);
+  });
+}
+
+/* =========================================================
+   NOTAS — varios ramos, cada uno con sus propias evaluaciones
+   ========================================================= */
+let nextRamoId = 2;
+let ramos = [
+  {
+    id: 1,
+    nombre: "Ramo 1",
+    notaMinima: 4.0,
+    filas: [
+      { nombre: "Prueba 1", nota: 5.0, peso: 30 },
+      { nombre: "Prueba 2", nota: 4.5, peso: 30 }
+    ]
+  }
+];
+let ramoActivoId = 1;
+
+function ramoActivo(){
+  return ramos.find(r => r.id === ramoActivoId) || ramos[0];
+}
+
+function pintarRamos(){
+  const cont = document.getElementById('lista-ramos');
+  cont.innerHTML = '';
+  ramos.forEach(r => {
+    const chip = document.createElement('button');
+    chip.className = 'ramo-chip' + (r.id === ramoActivoId ? ' active' : '');
+    chip.textContent = r.nombre;
+    chip.onclick = () => seleccionarRamo(r.id);
+    cont.appendChild(chip);
+  });
+}
+
+function seleccionarRamo(id){
+  ramoActivoId = id;
+  pintarRamos();
+  renderRamoActivo();
+}
+
+function agregarRamo(){
+  const nuevo = {
+    id: nextRamoId++,
+    nombre: "Ramo " + (ramos.length + 1),
+    notaMinima: 4.0,
+    filas: []
+  };
+  ramos.push(nuevo);
+  ramoActivoId = nuevo.id;
+  pintarRamos();
+  renderRamoActivo();
+  guardarNotas();
+}
+
+function eliminarRamo(){
+  if (ramos.length <= 1){
+    alert('Tiene que quedar al menos un ramo.');
+    return;
+  }
+  if (!confirm(`¿Eliminar "${ramoActivo().nombre}" y todas sus evaluaciones?`)) return;
+  ramos = ramos.filter(r => r.id !== ramoActivoId);
+  ramoActivoId = ramos[0].id;
+  pintarRamos();
+  renderRamoActivo();
+  guardarNotas();
+}
+
+function cambiarNombreRamo(){
+  ramoActivo().nombre = document.getElementById('nombre-ramo').value || 'Ramo';
+  pintarRamos();
+  guardarNotasDebounced();
+}
+
+function cambiarNotaMinima(){
+  ramoActivo().notaMinima = parseFloat(document.getElementById('nota-minima').value) || 4.0;
+  calcular();
+  guardarNotasDebounced();
+}
+
+function renderRamoActivo(){
+  const r = ramoActivo();
+  document.getElementById('nombre-ramo').value = r.nombre;
+  document.getElementById('nota-minima').value = r.notaMinima;
+  pintarFilas();
+  calcular();
+}
+
+function pintarFilas(){
+  const tbody = document.getElementById('filas-notas');
+  const filas = ramoActivo().filas;
+  tbody.innerHTML = '';
+  filas.forEach((f, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input class="fila-input" value="${f.nombre}" oninput="ramoActivo().filas[${i}].nombre=this.value;guardarNotasDebounced()"></td>
+      <td><input class="fila-input fila-nota" type="number" step="0.1" min="1" max="7" value="${f.nota}" oninput="ramoActivo().filas[${i}].nota=parseFloat(this.value)||0;calcular();guardarNotasDebounced()"></td>
+      <td><input class="fila-input fila-peso" type="number" step="1" min="0" max="100" value="${f.peso}" oninput="ramoActivo().filas[${i}].peso=parseFloat(this.value)||0;calcular();guardarNotasDebounced()"></td>
+      <td><button class="del-btn" onclick="borrarFila(${i})">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function agregarFila(){
+  ramoActivo().filas.push({ nombre: "Nueva evaluación", nota: 4.0, peso: 0 });
+  pintarFilas();
+  calcular();
+  guardarNotas();
+}
+
+function borrarFila(i){
+  ramoActivo().filas.splice(i, 1);
+  pintarFilas();
+  calcular();
+  guardarNotas();
+}
+
+async function guardarNotas(){
+  if (!window.storage) return;
+  try{
+    await window.storage.set('notas-state', JSON.stringify({ ramos, ramoActivoId, nextRamoId }), false);
+  } catch(e){
+    console.error('No se pudo guardar las notas', e);
+  }
+}
+
+let _guardarNotasTimeout;
+function guardarNotasDebounced(){
+  clearTimeout(_guardarNotasTimeout);
+  _guardarNotasTimeout = setTimeout(guardarNotas, 500);
+}
+
+async function cargarNotas(){
+  if (!window.storage) return;
+  try{
+    const res = await window.storage.get('notas-state', false);
+    if (res && res.value){
+      const data = JSON.parse(res.value);
+      if (data.ramos && data.ramos.length > 0){
+        ramos = data.ramos;
+        ramoActivoId = data.ramoActivoId || ramos[0].id;
+        nextRamoId = data.nextRamoId || (Math.max(...ramos.map(r => r.id)) + 1);
+      }
+    }
+  } catch(e){
+    // todavía no hay datos guardados, se queda con los valores por defecto
+  }
+}
+
+function calcular(){
+  const r = ramoActivo();
+  const notaMinima = r.notaMinima || 4.0;
+  const filas = r.filas;
+  const pesoEntrado = filas.reduce((acc, f) => acc + (f.peso || 0), 0);
+  const sumaPonderada = filas.reduce((acc, f) => acc + (f.nota || 0) * (f.peso || 0), 0);
+
+  const numEl = document.getElementById('resultado-num');
+  const labelEl = document.getElementById('resultado-label');
+  const detalleEl = document.getElementById('resultado-detalle');
+  const fillEl = document.getElementById('barra-fill');
+
+  fillEl.style.width = Math.min(pesoEntrado, 100) + '%';
+  numEl.className = 'num';
+
+  if (pesoEntrado > 100){
+    numEl.textContent = '⚠';
+    numEl.classList.add('fail');
+    labelEl.textContent = 'Ponderaciones superan el 100%';
+    detalleEl.textContent = `Llevas ${pesoEntrado}% repartido. Revisa los pesos de cada evaluación.`;
+    return;
+  }
+
+  if (pesoEntrado === 0){
+    numEl.textContent = '--';
+    labelEl.textContent = 'Ingresa tus notas';
+    detalleEl.textContent = '';
+    return;
+  }
+
+  const promedioParcial = sumaPonderada / pesoEntrado;
+
+  if (pesoEntrado === 100){
+    const aprueba = promedioParcial >= notaMinima;
+    numEl.textContent = promedioParcial.toFixed(1);
+    numEl.classList.add(aprueba ? 'pass' : 'fail');
+    labelEl.textContent = aprueba ? 'Apruebas' : 'No apruebas';
+    detalleEl.textContent = `Promedio final con el 100% de las ponderaciones registradas. Necesitabas un ${notaMinima.toFixed(1)}.`;
+    return;
+  }
+
+  const pesoPendiente = 100 - pesoEntrado;
+  const notaNecesaria = (notaMinima * 100 - sumaPonderada) / pesoPendiente;
+
+  numEl.textContent = isFinite(notaNecesaria) ? notaNecesaria.toFixed(1) : '--';
+
+  if (notaNecesaria <= 1.0){
+    numEl.classList.add('pass');
+    labelEl.textContent = 'Ramo asegurado';
+    detalleEl.textContent = `Con lo que ya tienes (promedio parcial ${promedioParcial.toFixed(1)} en ${pesoEntrado}%), aunque saques la nota mínima en el ${pesoPendiente}% restante, apruebas.`;
+  } else if (notaNecesaria > 7.0){
+    numEl.classList.add('fail');
+    labelEl.textContent = 'No es matemáticamente posible';
+    detalleEl.textContent = `Necesitarías más de un 7.0 en el ${pesoPendiente}% que falta. Con las notas actuales no alcanzas el ${notaMinima.toFixed(1)} de promedio.`;
+  } else {
+    numEl.classList.add('pending');
+    labelEl.textContent = `Necesitas esta nota en el ${pesoPendiente}% que falta`;
+    detalleEl.textContent = `Llevas un promedio parcial de ${promedioParcial.toFixed(1)} en el ${pesoEntrado}% ya rendido. Para terminar con un ${notaMinima.toFixed(1)}, necesitas al menos ${notaNecesaria.toFixed(1)} en lo que queda.`;
+  }
+}
+
+function cambiarTab(nombre){
+  document.querySelectorAll('main section').forEach(s => s.classList.remove('active'));
+  document.getElementById(nombre).classList.add('active');
+  document.getElementById('tab-ahorro').classList.toggle('active', nombre === 'ahorro');
+  document.getElementById('tab-notas').classList.toggle('active', nombre === 'notas');
+}
+
+async function init(){
+  await cargarAhorro();
+  await cargarNotas();
+  renderAhorro();
+  pintarRamos();
+  renderRamoActivo();
+}
+init();
+</script>
+
+</body>
+</html>
